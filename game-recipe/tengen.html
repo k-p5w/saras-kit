@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【絶対に失敗しない】火晩蝉剣豪で作る！極上『天元たる六色の理』フルチェイン定食 | 騎空士キッチン</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #FDF8F2;
+            color: #3D2C24;
+        }
+        .font-maru {
+            font-family: 'Zen Maru Gothic', sans-serif;
+        }
+        /* レシピサイト風の温かみのあるシャドウとボーダー */
+        .recipe-card {
+            background: #FFFFFF;
+            border: 1px solid #F0E4D7;
+            box-shadow: 0 4px 12px rgba(139, 90, 43, 0.05);
+        }
+        .dotted-divider {
+            background-image: linear-gradient(to right, #E2D1C0 50%, transparent 50%);
+            background-position: bottom;
+            background-size: 8px 1px;
+            background-repeat: repeat-x;
+        }
+        /* カンペモード（コンパクト表示）用スタイル */
+        body.compact-mode .hide-in-compact {
+            display: none !important;
+        }
+        body.compact-mode .compact-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+        @media (min-width: 768px) {
+            body.compact-mode .compact-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        /* チェック完了時の取り消し線アニメーション */
+        .ingredient-checked {
+            opacity: 0.55;
+            background-color: #FAF6F2;
+        }
+        .ingredient-checked .item-name {
+            text-decoration: line-through;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDF8F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E2C6AB;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="antialiased pb-20">
+
+    <!-- トップナビゲーション（レシピサイト風ヘッダー） -->
+    <header class="bg-white border-b border-orange-100 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    🔥
+                </div>
+                <div>
+                    <span class="font-maru font-black text-lg tracking-tight text-orange-600">騎空士キッチン</span>
+                    <span class="hidden sm:inline-block text-xs text-stone-400 ml-2">高難易度マルチ専門レシピサイト</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- カンペモード切替スイッチ -->
+                <button id="toggleCompactBtn" onclick="toggleCompactMode()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition">
+                    <span id="compactIcon">📋</span>
+                    <span id="compactLabel">練習用カンペモード</span>
+                </button>
+                <!-- 進捗リセットボタン -->
+                <button onclick="resetProgress()" title="手順のチェックをリセット" class="p-2 rounded-full text-stone-400 hover:text-orange-600 hover:bg-orange-50 transition text-xs font-bold">
+                    🔄 リセット
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- 1. レシピヒーローセクション -->
+        <section class="recipe-card rounded-3xl overflow-hidden">
+            <!-- 料理写真風ヒーロービジュアル（SVGイラスト＋グラデーション） -->
+            <div class="relative bg-gradient-to-br from-amber-900 via-red-900 to-orange-800 text-white p-6 sm:p-8 overflow-hidden hide-in-compact">
+                <!-- 背景装飾サークル -->
+                <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-orange-500/20 blur-2xl pointer-events-none"></div>
+                <div class="absolute -left-12 -bottom-12 w-56 h-56 rounded-full bg-amber-400/20 blur-xl pointer-events-none"></div>
+
+                <div class="relative z-10 flex flex-col md:flex-row items-center gap-6">
+                    <!-- 料理プレート風SVGビジュアル -->
+                    <div class="w-40 h-40 sm:w-48 sm:h-48 shrink-0 rounded-full bg-gradient-to-tr from-stone-100 to-white p-2 shadow-2xl border-4 border-amber-200/60 flex items-center justify-center relative">
+                        <svg viewBox="0 0 200 200" class="w-full h-full">
+                            <!-- お皿の影 -->
+                            <circle cx="100" cy="100" r="88" fill="#FAF5EF" stroke="#E6D5C3" stroke-width="3"/>
+                            <circle cx="100" cy="100" r="72" fill="none" stroke="#F0E2D3" stroke-width="1.5" stroke-dasharray="4 4"/>
+                            <!-- 炎の装飾（奥義フルチェイン） -->
+                            <path d="M100 25 C120 55, 155 75, 145 115 C138 145, 115 160, 100 165 C85 160, 62 145, 55 115 C45 75, 80 55, 100 25 Z" fill="#F97316" opacity="0.85"/>
+                            <path d="M100 45 C115 70, 138 85, 130 115 C125 135, 110 148, 100 152 C90 148, 75 135, 70 115 C62 85, 85 70, 100 45 Z" fill="#FACC15"/>
+                            <!-- 晩蝉（刀のシルエット） -->
+                            <line x1="42" y1="158" x2="158" y2="42" stroke="#7C2D12" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="45" y1="155" x2="155" y2="45" stroke="#FEF08A" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- 鍔 -->
+                            <line x1="65" y1="118" x2="82" y2="135" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>
+                            <!-- 六色の星（天元） -->
+                            <circle cx="100" cy="30" r="6" fill="#EF4444"/>
+                            <circle cx="152" cy="60" r="6" fill="#3B82F6"/>
+                            <circle cx="152" cy="140" r="6" fill="#D97706"/>
+                            <circle cx="100" cy="170" r="6" fill="#10B981"/>
+                            <circle cx="48" cy="140" r="6" fill="#FBBF24"/>
+                            <circle cx="48" cy="60" r="6" fill="#8B5CF6"/>
+                        </svg>
+                        <span class="absolute -bottom-2 bg-red-600 text-white text-[11px] font-black px-3 py-0.5 rounded-full shadow border border-amber-200">
+                            理論値・完成版
+                        </span>
+                    </div>
+
+                    <!-- キャッチコピー・概要 -->
+                    <div class="text-center md:text-left space-y-2.5">
+                        <div class="inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold px-3 py-1 rounded-full">
+                            <span>🔥 火属性・剣豪奥義軸</span>
+                            <span>•</span>
+                            <span>マルチ＆フリクエ対応</span>
+                        </div>
+                        <h1 class="font-maru text-2xl sm:text-3xl font-black leading-snug tracking-tight text-white drop-shadow">
+                            【絶対に失敗しない】火晩蝉剣豪で作る！<br class="hidden sm:inline">極上『天元たる六色の理』フルチェイン定食
+                        </h1>
+                        <p class="text-amber-100/90 text-xs sm:text-sm leading-relaxed">
+                            ルミナス刀『晩蝉』とサテュロス・ミリンの鉄壁回復に、アトゥムの200万特効火力、さらにトリゼロ＆超越バハの極上スパイスを効かせた不沈艦レシピ。40%試練も奥義ONで殴るだけの簡単調理です！
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- メタ情報＆アクションバー -->
+            <div class="p-4 sm:p-6 bg-white">
+                <!-- コンパクトモード時の簡易タイトル -->
+                <div class="hidden compact-title mb-3 pb-2 border-b border-orange-100 flex items-center justify-between">
+                    <h2 class="font-maru font-black text-base text-orange-700">🔥 天元・火晩蝉剣豪 立ち回りカンペ</h2>
+                    <span class="text-xs text-stone-500">必須石：ゴブロ / トリゼロ / 超越バハ</span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <!-- メタ情報バッジ（調理時間・難易度・栄養価） -->
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <div class="flex items-center gap-1.5 bg-orange-50 border border-orange-200/70 px-3 py-1.5 rounded-xl">
+                            <span class="text-base">⏱️</span>
+                            <div>
+                                <div class="text-[10px] text-stone-500 font-bold leading-none">調理時間（目安）</div>
+                                <div class="text-xs sm:text-sm font-black text-stone-800">約8〜12分</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200/70 px-3 py-1.5 rounded-xl">
+                            <span class="text-base">🔰</span>
+                            <div>
+                                <div class="text-[10px] text-stone-500 font-bold leading-none">調理難易度</div>
+                                <div class="text-xs sm:text-sm font-black text-amber-700">★★☆☆☆（超安定）</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-red-50 border border-red-200/70 px-3 py-1.5 rounded-xl">
+                            <span class="text-base">⚡</span>
+                            <div>
+                                <div class="text-[10px] text-stone-500 font-bold leading-none">奥義回転カロリー</div>
+                                <div class="text-xs sm:text-sm font-black text-red-600">毎Tフルチェイン</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 投稿者＆お気に入りボタン -->
+                    <div class="flex items-center gap-3 ml-auto">
+                        <div class="flex items-center gap-2 hide-in-compact">
+                            <div class="w-8 h-8 rounded-full bg-orange-100 border border-orange-300 flex items-center justify-center text-sm">👨‍🍳</div>
+                            <div class="text-xs">
+                                <div class="font-bold text-stone-700">騎空士シェフ</div>
+                                <div class="text-[10px] text-stone-400">ドラポンオリジン化推進派</div>
+                            </div>
+                        </div>
+                        <button id="favBtn" onclick="toggleFavorite()" class="flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-xs sm:text-sm border transition shadow-sm bg-white border-rose-200 text-rose-600 hover:bg-rose-50">
+                            <span id="favHeart">🤍</span>
+                            <span>お気に入り</span>
+                            <span id="favCount" class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-xs">128</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- レシピのポイント（おすすめ理由） -->
+                <div class="mt-5 p-4 rounded-2xl bg-[#FFF9F2] border border-orange-200/80 hide-in-compact">
+                    <div class="flex items-center gap-1.5 font-maru font-bold text-orange-700 text-sm mb-1.5">
+                        <span>💡</span>
+                        <span>このレシピが「絶対に失敗しない」3つの理由</span>
+                    </div>
+                    <ul class="text-xs sm:text-sm text-stone-700 space-y-1.5 list-disc list-inside leading-relaxed">
+                        <li><strong class="text-red-700">HPが減らない不沈艦構造：</strong>メイン『晩蝉』の奥義回復＋サテュロス＋ミリンの三重ケアにより、ベリアルを抜いてHPを確保した状態ならまず落ちません。</li>
+                        <li><strong class="text-orange-700">200万予兆＆40%試練が「奥義ON」で自動解決：</strong>アトゥム・ミリンの高火力奥義と自動アビダメで、90/70/50%予兆も40%の奥義18回試練も普段通り殴るだけで突破できます。</li>
+                        <li><strong class="text-amber-700">トリゼロ＆超越バハの極上保険：</strong>万が一ゲージやヒット数が足りない場面でも、トリゼロ（ゲージ100%＆強制予兆解除）と超越バハ（奥義上限UP＆CT短縮）で強引にリカバリー可能です。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 材料（最終布陣リスト） -->
+        <section class="recipe-card rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-orange-400">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🥘</span>
+                    <h2 class="font-maru text-xl font-black text-stone-800">材料（最終布陣リスト）</h2>
+                    <span class="text-xs font-bold bg-orange-100 text-orange-700 px-2.5 py-0.5 rounded-full">1編成（6人マルチ用）</span>
+                </div>
+                <span class="text-xs text-stone-500">※タップで手持ち・装備チェックができます</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 compact-grid">
+                <!-- 左カラム：メイン具材（キャラ＆ジョブ） -->
+                <div class="space-y-4">
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-orange-700 bg-orange-50 px-3 py-1.5 rounded-lg mb-2 flex items-center justify-between">
+                            <span>🍖 メイン具材（ジョブ・フロント＆サブ）</span>
+                            <span>6枠</span>
+                        </h3>
+                        <ul class="divide-y divide-stone-100" id="charIngredients">
+                            <!-- JSで描画 -->
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-red-700 bg-red-50 px-3 py-1.5 rounded-lg mb-2 flex items-center justify-between">
+                            <span>🔪 メイン調味料（武器編成の核）</span>
+                            <span>重要パーツ</span>
+                        </h3>
+                        <ul class="divide-y divide-stone-100" id="weaponIngredients">
+                            <!-- JSで描画 -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 右カラム：隠し味・スパイス（召喚石編成） -->
+                <div>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg mb-2 flex items-center justify-between">
+                        <span>✨ 隠し味・スパイス（召喚石編成）</span>
+                        <span>メイン＋サブ6枠</span>
+                    </h3>
+                    <ul class="divide-y divide-stone-100" id="summonIngredients">
+                        <!-- JSで描画 -->
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 作り方（HP帯別・実践立ち回り手順） -->
+        <section class="recipe-card rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-orange-400">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">👨‍🍳</span>
+                    <h2 class="font-maru text-xl font-black text-stone-800">作り方（HP帯別・立ち回り手順）</h2>
+                </div>
+                <!-- 進行度バー -->
+                <div class="flex items-center gap-2 bg-stone-100 px-3 py-1 rounded-full">
+                    <span class="text-xs font-bold text-stone-600">進行度:</span>
+                    <div class="w-24 h-2 bg-stone-200 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-orange-500 to-red-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="progressText" class="text-xs font-black text-orange-600">0/6</span>
+                </div>
+            </div>
+
+            <!-- ステップカード一覧 -->
+            <div class="space-y-4" id="stepsContainer">
+                <!-- JSで描画 -->
+            </div>
+        </section>
+
+        <!-- 4. シェフのワンポイントメモ & マイつくれぽ帳 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6 hide-in-compact">
+            <!-- Q&A / アレンジメモ -->
+            <div class="recipe-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-orange-100">
+                    <span class="text-xl">📝</span>
+                    <h2 class="font-maru text-lg font-black text-stone-800">シェフのワンポイントQ&A</h2>
+                </div>
+
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/70">
+                        <div class="font-bold text-orange-700 mb-1">Q. なぜ「ベリアル」を入れないの？</div>
+                        <p class="text-stone-600 leading-relaxed">
+                            最大HP30%減少のデメリットにより、天元の素の痛い攻撃や無属性ダメージで事故死するリスクが上がるためです。奥義軸は単発火力が十分高く与ダメ3万の恩恵が薄いため、<strong>ザ・デビル等でHPを盛る方が圧倒的に安定</strong>します。
+                        </p>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+                        <div class="font-bold text-amber-800 mb-1">Q. 練習クエスト（フリクエ）で確認すべき2点は？</div>
+                        <ol class="text-stone-700 space-y-1 list-decimal list-inside leading-relaxed">
+                            <li><strong>90%・70%・50%の「200万ヒット」</strong>が、普段通りの奥義ONフルチェインで勝手に割れるか。</li>
+                            <li><strong>40%でゴブロ石を投げたあと</strong>、アビを使わず奥義ON連打だけで何ターンで「奥義18回」が終わるか。</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ユーザー用つくれぽ（練習メモ帳・localStorage保存） -->
+            <div class="recipe-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between pb-2 mb-3 border-b border-orange-100">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">✍️</span>
+                            <h2 class="font-maru text-lg font-black text-stone-800">マイつくれぽ（練習メモ）</h2>
+                        </div>
+                        <span id="saveStatus" class="text-[11px] font-bold text-emerald-600 opacity-0 transition-opacity">✓ 保存しました</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mb-2">
+                        練習クエストで気づいたアビ押しのタイミングや、残りの武器調整メモなどを自由に書き込めます（ブラウザに自動保存）。
+                    </p>
+                    <textarea id="userMemo" rows="6" placeholder="例：&#10;・開幕はサテュロス2・3アビとミリンバフだけ押して奥義ON！&#10;・50%の200万×15回は超越バハを合わせると超余裕だった。&#10;・40%試練は2ターンで完了！" class="w-full rounded-2xl border border-orange-200 bg-[#FFFDF9] p-3 text-xs sm:text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-orange-400 resize-none leading-relaxed"></textarea>
+                </div>
+                <div class="mt-3 flex items-center justify-between">
+                    <button onclick="clearMemo()" class="text-xs text-stone-400 hover:text-red-500 transition">メモを消去</button>
+                    <button onclick="saveMemo()" class="px-4 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-sm transition">
+                        メモを保存する
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 画面下部固定：クイックカンペバー（スマホ・練習中用） -->
+    <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-orange-200 py-2 px-4 z-30 shadow-lg">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap py-0.5">
+                <span class="font-black text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">90/70/50%</span>
+                <span class="text-stone-700 font-bold">奥義ONフルチェ(保険:バハ/トリゼロ)</span>
+                <span class="text-stone-300">|</span>
+                <span class="font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">40%予兆</span>
+                <span class="text-stone-700 font-bold">ゴブロ召喚→試練はアビ控えめ奥義連打</span>
+            </div>
+            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="shrink-0 bg-stone-100 hover:bg-orange-100 text-stone-700 font-bold px-2.5 py-1 rounded-lg transition">
+                ↑ TOP
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- データ定義 ---
+        const charData = [
+            { id: 'c1', name: '主人公：剣豪', amount: 'メイン・奥義ON', role: 'アビ：無明斬 / 雲散霧消 / ミゼラブルミスト等。毎ターン奥義を回すエンジン役。' },
+            { id: 'c2', name: 'ミリン（浴衣）', amount: 'フロント1', role: '奥義2回発動・ゲージ支援・回復。200万予兆のヒット数稼ぎと40%試練の要。' },
+            { id: 'c3', name: 'サテュロス（火）', amount: 'フロント2', role: '回復・防御・弱体短縮・高頻度ディスペル。星晶獣シナジーでパーティの生存を保証。' },
+            { id: 'c4', name: 'アトゥム', amount: 'フロント3', role: '超高火力奥義＆自動アビダメ。200万ダメージ予兆を軽々と粉砕する主砲。' },
+            { id: 'c5', name: 'ミカエル', amount: 'サブ1（重要）', role: '天司サポアビによる奥義ゲージ上昇量UP＆ダメ上限UPで全体の回転を底上げ。' },
+            { id: 'c6', name: '自由枠（フラウ / アラナン等）', amount: 'サブ2', role: '万が一フロントが落ちた際の保険や、サブ発動効果持ちをお好みで投入。' }
+        ];
+
+        const weaponData = [
+            { id: 'w1', name: '晩蝉（ルミナス火刀）', amount: 'メイン武器・1本', role: '奥義ごとの全体回復・強力バフ・上限UP。この編成を不沈艦にする最重要パーツ。' },
+            { id: 'w2', name: '終末の神器 ＋ ドラポン等', amount: 'サブ武器枠', role: '奥義上限・HP・防御をバランス良く確保（天元クリア後はドラポンをオリジン化！）。' }
+        ];
+
+        const summonData = [
+            { id: 's1', name: 'アグニス（or コロッサス・マグナ）', amount: 'メイン × フレンド', role: '両面属性石でスキル効果を最大化。回復は十分なので火力・HP重視でOK。' },
+            { id: 's2', name: 'ゴッドガード・ブローディア', amount: 'サブ1【必須】', role: 'HP40%特殊技『ヴィコロール・リベラティオ』をダメージ0で通過するための生命線。' },
+            { id: 's3', name: 'トリプルゼロ（000）', amount: 'サブ2【切り札】', role: '1回目：全体ゲージ100%加速 / 2回目(羽変化後)：あらゆる予兆を強制解除する最強の保険。' },
+            { id: 's4', name: '超越バハムート', amount: 'サブ3【超推奨】', role: '奥義ダメ＆上限大幅UP＋味方アビCT短縮＋超高ステータス。200万予兆前に最適。' },
+            { id: 's5', name: 'ベルゼバブ（or ザ・サン）', amount: 'サブ4', role: 'バブ：無属性300万＋ディスペル3回＋防御DOWN / サン：15%以降の再行動押し込み用。' },
+            { id: 's6', name: 'ザ・サン', amount: 'サブ加護1', role: '火属性キャラの与ダメージUP。サブ加護枠に置くだけで常時火力を底上げ。' },
+            { id: 's7', name: 'ザ・デビル（or ミカエル）', amount: 'サブ加護2', role: '最大HP大幅上昇。ベリアルを抜いてデビルを入れることで事故率をゼロに近づける。' }
+        ];
+
+        const stepsData = [
+            {
+                step: 1,
+                hp: '100% ～ 90%',
+                badgeColor: 'bg-orange-100 text-orange-800 border-orange-300',
+                title: '【下ごしらえ】開幕バフ起動＆奥義ループ開始',
+                desc: '1ターン目にサテュロスの強化アビ、ミリンのバフ、アトゥムのバフを起動して奥義ONで攻撃。晩蝉の奥義効果とゲージ支援が回り始めれば準備完了です。',
+                tip: '⚠️ 火・風区間の場合は「アビ5回使用で強化解除＆無属性ダメ」ギミックがあるため、不要なアビポチは控えて奥義を回すだけに留めましょう。'
+            },
+            {
+                step: 2,
+                hp: '90% / 70% / 50%',
+                badgeColor: 'bg-red-100 text-red-800 border-red-300',
+                title: '【強火で予兆解除】200万ダメージ×9 / 12 / 15回',
+                desc: 'HP90%（9回）・70%（12回）・50%（15回）を踏むと発生する最重要予兆。基本は「奥義ONでフルチェインを撃つだけ」でアトゥム・ミリン・晩蝉の火力により自動解除できます。',
+                tip: '💡 保険の切り方：ゲージが足りない時はトリゼロ1回目や無明斬、50%（15回）で確実に割りたい時は「超越バハムート」を召喚して奥義上限を底上げしましょう。'
+            },
+            {
+                step: 3,
+                hp: '100% ～ 40%（通常）',
+                badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
+                title: '【コトコト煮込む】通常区間の予兆対応',
+                desc: '偶数ターンやCTMAX時に「奥義5回」「弱体10個」「アビダメ1500万」などの予兆が出ます。基本的には奥義ONで殴っていれば勝手に解除されます。',
+                tip: '🛡️ もし解除条件が厳しい予兆（アビ5回やヒット数など）が来てしまった場合は、無理せず「ガード（防御）」で受ければ晩蝉＋サテュロスの耐久力で余裕で耐えられます。'
+            },
+            {
+                step: 4,
+                hp: 'HP 40%（最大の山場）',
+                badgeColor: 'bg-rose-600 text-white border-rose-700',
+                title: '【火加減注意】ゴブロ召喚受け ＆ 奥義18回試練',
+                desc: '① HP40%予兆『ヴィコロール・リベラティオ』が出たら、必ず「ゴッドガード・ブローディア」を召喚してダメージ0で通過（※マルチではスタンプ確認）。\n② 通過直後の試練（6T以内に奥義18回）は、アビリティを極力使わず「奥義ONで攻撃ボタン連打」するだけで2〜3ターンで終わります！',
+                tip: '🚫 試練中は「アビ1回ごとに敵にバフ」がつくため、アビは封印して奥義の回転力だけで突破するのがコツです。'
+            },
+            {
+                step: 5,
+                hp: '40% ～ 15%',
+                badgeColor: 'bg-purple-100 text-purple-800 border-purple-300',
+                title: '【味を整える】後半予兆の解除とトリゼロ2回目',
+                desc: '試練解除後は「ディスペル3回」「弱体10個」「2500万ダメージ」などの予兆が飛んできます。サテュロスやバブ石のディスペルを活用しつつ奥義を回し続けます。',
+                tip: '🃏 切り札投入：どうしても解除できない厄介な予兆が来たら、温存していた「トリプルゼロ（2回目・黒翼）」を召喚すれば強制的に予兆を解除できます！'
+            },
+            {
+                step: 6,
+                hp: '15% ～ 討伐',
+                badgeColor: 'bg-gradient-to-r from-orange-500 to-red-600 text-white border-red-600',
+                title: '【仕上げの盛り付け】全アビ・召喚石全開でフィニッシュ！',
+                desc: 'HP15%を踏むと毎ターン特殊技が飛んでくるカウントダウン区間に入ります。温存していた主人公の『無明斬』、全ダメアビ、ザ・サン、超越バハムートをすべて吐き出して一気に削り切りましょう！',
+                tip: '🎉 討伐完了！ドロップした「六色の輝き」で、お目当てのドラゴニックウェポン・オリジン化を進めましょう！'
+            }
+        ];
+
+        // --- 状態管理 ---
+        let checkedIngredients = JSON.parse(localStorage.getItem('tengen_checked_ingredients') || '{}');
+        let completedSteps = JSON.parse(localStorage.getItem('tengen_completed_steps') || '{}');
+        let isFav = localStorage.getItem('tengen_fav') === 'true';
+        let isCompact = false;
+
+        // --- レンダリング関数 ---
+        function renderIngredients(list, containerId) {
+            const ul = document.getElementById(containerId);
+            ul.innerHTML = list.map(item => {
+                const isChecked = !!checkedIngredients[item.id];
+                return `
+                    <li onclick="toggleIngredient('${item.id}')" class="py-2.5 px-2.5 cursor-pointer rounded-xl transition flex items-start gap-3 hover:bg-orange-50/60 ${isChecked ? 'ingredient-checked' : ''}">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} class="mt-1 w-4 h-4 accent-orange-500 rounded cursor-pointer pointer-events-none">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-baseline justify-between gap-1 dotted-divider pb-1">
+                                <span class="item-name font-bold text-sm text-stone-800">${item.name}</span>
+                                <span class="text-xs font-bold text-orange-600 shrink-0">${item.amount}</span>
+                            </div>
+                            <p class="text-xs text-stone-500 mt-1 leading-relaxed hide-in-compact">${item.role}</p>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function renderSteps() {
+            const container = document.getElementById('stepsContainer');
+            container.innerHTML = stepsData.map(s => {
+                const isDone = !!completedSteps[s.step];
+                return `
+                    <div class="rounded-2xl border transition-all duration-200 overflow-hidden ${isDone ? 'bg-stone-50/80 border-stone-200 opacity-70' : 'bg-white border-orange-200/80 shadow-sm'}">
+                        <div class="p-4 sm:p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-full bg-orange-500 text-white font-maru font-black text-sm flex items-center justify-center shadow-sm">
+                                        ${s.step}
+                                    </span>
+                                    <span class="text-xs font-black px-2.5 py-0.5 rounded-full border ${s.badgeColor}">
+                                        ${s.hp}
+                                    </span>
+                                    <h3 class="font-maru font-bold text-base sm:text-lg text-stone-800 ${isDone ? 'line-through text-stone-400' : ''}">
+                                        ${s.title}
+                                    </h3>
+                                </div>
+                                <button onclick="toggleStep(${s.step})" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition ${isDone ? 'bg-emerald-500 border-emerald-600 text-white' : 'bg-white border-stone-300 text-stone-600 hover:border-orange-400 hover:text-orange-600'}">
+                                    <span>${isDone ? '✓ 完了済み' : '○ 完了にする'}</span>
+                                </button>
+                            </div>
+
+                            <p class="text-xs sm:text-sm text-stone-700 leading-relaxed whitespace-pre-line pl-1 sm:pl-9">
+                                ${s.desc}
+                            </p>
+
+                            <div class="mt-3 ml-1 sm:ml-9 p-2.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-xs text-stone-700 leading-relaxed">
+                                ${s.tip}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateProgress();
+        }
+
+        // --- インタラクション関数 ---
+        function toggleIngredient(id) {
+            checkedIngredients[id] = !checkedIngredients[id];
+            localStorage.setItem('tengen_checked_ingredients', JSON.stringify(checkedIngredients));
+            renderAllIngredients();
+        }
+
+        function renderAllIngredients() {
+            renderIngredients(charData, 'charIngredients');
+            renderIngredients(weaponData, 'weaponIngredients');
+            renderIngredients(summonData, 'summonIngredients');
+        }
+
+        function toggleStep(stepNum) {
+            completedSteps[stepNum] = !completedSteps[stepNum];
+            localStorage.setItem('tengen_completed_steps', JSON.stringify(completedSteps));
+            renderSteps();
+        }
+
+        function updateProgress() {
+            const total = stepsData.length;
+            const doneCount = Object.values(completedSteps).filter(Boolean).length;
+            const pct = Math.round((doneCount / total) * 100);
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressText').textContent = `${doneCount}/${total}`;
+        }
+
+        function resetProgress() {
+            completedSteps = {};
+            localStorage.removeItem('tengen_completed_steps');
+            renderSteps();
+        }
+
+        function toggleFavorite() {
+            isFav = !isFav;
+            localStorage.setItem('tengen_fav', isFav);
+            updateFavUI();
+        }
+
+        function updateFavUI() {
+            const heart = document.getElementById('favHeart');
+            const count = document.getElementById('favCount');
+            const btn = document.getElementById('favBtn');
+            if (isFav) {
+                heart.textContent = '❤️';
+                count.textContent = '129';
+                btn.classList.add('bg-rose-50', 'border-rose-400');
+            } else {
+                heart.textContent = '🤍';
+                count.textContent = '128';
+                btn.classList.remove('bg-rose-50', 'border-rose-400');
+            }
+        }
+
+        function toggleCompactMode() {
+            isCompact = !isCompact;
+            document.body.classList.toggle('compact-mode', isCompact);
+            const label = document.getElementById('compactLabel');
+            const icon = document.getElementById('compactIcon');
+            const compactTitles = document.querySelectorAll('.compact-title');
+            if (isCompact) {
+                label.textContent = '通常レシピ表示に戻す';
+                icon.textContent = '📖';
+                compactTitles.forEach(el => el.classList.remove('hidden'));
+            } else {
+                label.textContent = '練習用カンペモード';
+                icon.textContent = '📋';
+                compactTitles.forEach(el => el.classList.add('hidden'));
+            }
+        }
+
+        // --- メモ帳機能 ---
+        function loadMemo() {
+            const saved = localStorage.getItem('tengen_user_memo');
+            if (saved) {
+                document.getElementById('userMemo').value = saved;
+            }
+        }
+
+        function saveMemo() {
+            const val = document.getElementById('userMemo').value;
+            localStorage.setItem('tengen_user_memo', val);
+            const status = document.getElementById('saveStatus');
+            status.style.opacity = '1';
+            setTimeout(() => {
+                status.style.opacity = '0';
+            }, 2000);
+        }
+
+        function clearMemo() {
+            document.getElementById('userMemo').value = '';
+            localStorage.removeItem('tengen_user_memo');
+        }
+
+        // 自動保存リスナー
+        document.getElementById('userMemo').addEventListener('input', () => {
+            localStorage.setItem('tengen_user_memo', document.getElementById('userMemo').value);
+        });
+
+        // 初期化
+        window.onload = function() {
+            renderAllIngredients();
+            renderSteps();
+            updateFavUI();
+            loadMemo();
+        };
+    </script>
+</body>
+</html>

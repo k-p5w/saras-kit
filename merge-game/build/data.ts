@@ -79,7 +79,13 @@ export let gold = 100;
 export let turn = 0;
 export let isGameOver = false;
 export let allResting = false;
+/** 最大の漢数字タイルが上限でボーナスになって消えるか（魔王討伐後だけ OFF にできる） */
+export let autoVanish = true;
+/** 大冒険モードなどで作った、漢数字タイルの最大の値 */
+export let maxTile = 0;
 
+export function setAutoVanish(val: boolean): void { autoVanish = val; }
+export function setMaxTile(val: number): void { maxTile = val; }
 export function setGold(val: number): void { gold = val; }
 export function addGold(amount: number): void { gold += amount; }
 export function setTurn(val: number): void { turn = val; }

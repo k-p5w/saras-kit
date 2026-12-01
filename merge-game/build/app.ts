@@ -1,6 +1,6 @@
 import {
     SAVE_KEY, SIZE, FACILITIES, MATERIALS, inventory, heroes, story, newStory, customSideMats,
-    isGameOver, gold, setGold, addGold, setTurn, setAllResting, setGameOver,
+    isGameOver, gold, setGold, addGold, setTurn, setAllResting, setGameOver, setAutoVanish, setMaxTile,
     resetBoardTo, syncBoardSize,
 } from './data';
 import { spawnTile, handleMove } from './puzzle';
@@ -8,7 +8,7 @@ import { updateView, updateDirectionGuides } from './ui';
 import { renderShop } from './renderShop';
 import {
     saveGame, loadGame, addLog, showKingModal,
-    openGuideModal, closeGuideModal, switchTab, closeKingModal, toggleSideMat,
+    openGuideModal, closeGuideModal, switchTab, closeKingModal, toggleSideMat, toggleAutoVanish,
 } from './system';
 import { bossChallenge, closeClearModal } from './story';
 import { hireHero, craftGear } from './party';
@@ -82,6 +82,8 @@ export function initGame(isReset: boolean = false): void {
     setTurn(0);
     setAllResting(false);
     setGameOver(false);
+    setAutoVanish(true);
+    setMaxTile(0);
     Object.assign(story, newStory());
     Object.assign(customSideMats, { up: null, down: null, left: null, right: null });
     for (const f of Object.values(FACILITIES)) f.unlocked = false;
@@ -140,6 +142,7 @@ Object.assign(window as any, {
     hireHero,
     craftGear,
     toggleSideMat,
+    toggleAutoVanish,
 });
 
 initGame();

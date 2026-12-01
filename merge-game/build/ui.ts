@@ -43,7 +43,10 @@ export function updateView(): void {
             if (tile.tier === 1) {
                 cell.classList.add('tile-card');
                 setTileVars(cell, tile.type);
-                cell.innerText = String(tile.val);
+                const txt = String(tile.val);
+                cell.innerText = txt;
+                // 大冒険モードで桁が増えたら、マスからはみ出さないよう文字を小さくする
+                if (txt.length >= 3) cell.style.fontSize = txt.length >= 5 ? '0.75rem' : txt.length === 4 ? '0.9rem' : '1.1rem';
             } else {
                 cell.classList.add('tile-mat');
                 setTileVars(cell, tile.type);

@@ -1,6 +1,7 @@
 import {
     SAVE_KEY, FACILITIES, customSideMats, board, inventory, gold, heroes, turn, story, newStory,
     syncBoardSize, sideMats, setBoard, setGold, setTurn, setAllResting, setGameOver,
+    autoVanish, setAutoVanish, maxTile, setMaxTile,
 } from './data';
 import type { DirectionKey, MaterialKey } from './types';
 import { updateDirectionGuides } from './ui';
@@ -52,6 +53,8 @@ export function saveGame(): void {
             story,
             facilities: Object.fromEntries(Object.entries(FACILITIES).map(([k, f]) => [k, f.unlocked])),
             customSideMats,
+            autoVanish,
+            maxTile,
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
     } catch (e) {
@@ -83,6 +86,8 @@ export function loadGame(): boolean {
         }
 
         Object.assign(customSideMats, { up: null, down: null, left: null, right: null }, parsed.customSideMats || {});
+        setAutoVanish(parsed.autoVanish ?? true);
+        setMaxTile(parsed.maxTile || 0);
 
         for (const f of Object.values(FACILITIES)) f.unlocked = false;
         if (parsed.facilities) {
@@ -125,4 +130,14 @@ export function toggleSideMat(dir: DirectionKey, matKey: MaterialKey): void {
     renderShop();
     saveGame();
     addLog(`🧭 方角の排出資材を更新しました。`, 'event');
+}
+
+export function toggleAutoVanish(): void {
+    if (!story.cleared) return;
+    setAutoVanish(!autoVanish);
+    addLog(autoVanish
+        ? '🌌 【大冒険モード】OFF：数字タイルは16で漢数字に昇格します。'
+        : '🌌 【大冒険モード】ON：数字タイルが昇格しなくなりました。とにかく最大を目指せ！', 'event');
+    renderShop();
+    saveGame();
 }

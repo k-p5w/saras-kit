@@ -1,7 +1,7 @@
 import {
     CONFIG, FACILITIES, MATERIALS, HERO_TYPES, GEAR, ENEMIES, BOSS, DIR_JP,
     gearOpen, facAvailable, unlockedMaterials, sideMats,
-    inventory, gold, heroes, story,
+    inventory, gold, heroes, story, autoVanish, maxTile,
 } from './data';
 import { huntDone, winRate } from './story';
 import { partyPower, gearTarget, buybackOf } from './party';
@@ -100,7 +100,7 @@ export function renderShop(): void {
         }
     }
     if (customContainer) {
-        customContainer.innerHTML = renderDirectionCustomizer();
+        customContainer.innerHTML = renderDirectionCustomizer() + renderEndlessMode();
     }
 }
 
@@ -123,6 +123,19 @@ export function renderDirectionCustomizer(): string {
         html += `</div></div>`;
     }
     return html;
+}
+
+/** 大冒険モード（魔王討伐後に出現）：最大タイルの自動消滅をON/OFFする */
+export function renderEndlessMode(): string {
+    if (!story.cleared) return '';
+    const best = maxTile > 0 ? String(maxTile) : 'まだなし';
+    return `<div class="shop-title" style="margin-top: 10px;">🌌 大冒険モード</div>
+        <div class="shop-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+            <div style="font-weight: bold;">タイルの自動消滅: <span style="color: ${autoVanish ? '#ffd700' : '#4dd0e1'};">${autoVanish ? 'ON' : 'OFF'}</span></div>
+            <small>${autoVanish ? '漢数字タイルが上限まで育つと、完走ボーナスをもらって消えます。' : '数字タイルが漢数字に昇格せず、16、32、64…と数字のまま育ち続けます。'}</small>
+            <small>これまでの最大タイル: <b>${best}</b></small>
+            <button onclick="toggleAutoVanish()" style="background: ${autoVanish ? '#4CAF50' : '#444'}; font-size: 0.7rem; padding: 3px 8px;">${autoVanish ? 'OFFにする' : 'ONに戻す'}</button>
+        </div>`;
 }
 
 export function renderStory(): void {

@@ -1,4 +1,4 @@
-import { board, SIZE, CONFIG, rollSupply, inventory, MATERIALS, isGameOver, setGameOver } from './data';
+import { board, SIZE, CONFIG, rollSupply, inventory, MATERIALS, isGameOver, setGameOver, story, autoVanish, maxTile, setMaxTile } from './data';
 import { updateView } from './ui';
 import { saveGame, addLog } from './system';
 import { adventureLoop } from './adventure';
@@ -96,6 +96,8 @@ export function rotateBoard(): void {
 }
 
 export function processRow(row: any[]): { newRow: any[]; moved: boolean } {
+    // 大冒険モード：魔王討伐後に自動消滅をOFFにすると、数字タイルは漢数字に昇格せず数字のまま伸びる
+    const endless = story.cleared && !autoVanish;
     const filtered = row.filter(t => t !== null);
     const newRow: any[] = [];
     let moved = false;
@@ -110,7 +112,7 @@ export function processRow(row: any[]): { newRow: any[]; moved: boolean } {
             const matName = MATERIALS[current.type as keyof typeof MATERIALS].name;
             inventory[current.type as keyof typeof inventory] = (inventory[current.type as keyof typeof inventory] || 0) + (current.val * current.tier);
 
-            if (newTier === 1 && newVal >= CONFIG.cardMax) {
+            if (newTier === 1 && newVal >= CONFIG.cardMax && !endless) {
                 newTier = 2;
                 newVal = 1;
                 moved = true;
@@ -125,6 +127,7 @@ export function processRow(row: any[]): { newRow: any[]; moved: boolean } {
                 moved = true;
             }
 
+            if (endless && newTier === 1 && newVal > maxTile) setMaxTile(newVal);
             newRow.push({ type: current.type, tier: newTier, val: newVal });
             i++;
         } else {
