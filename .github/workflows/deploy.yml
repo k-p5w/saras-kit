@@ -39,11 +39,14 @@ jobs:
         run: |
           mkdir _site
           # 既存の静的ページはそのまま配置
-          cp -r food grandprix merge _site/
+          cp -r food grandprix merge game-recipe _site/
           # merge-game は dist の中身だけを配置
           mkdir _site/merge-game
           cp -r merge-game/dist/. _site/merge-game/
           touch _site/.nojekyll
+
+
+          
 
       - uses: actions/configure-pages@v5
 
