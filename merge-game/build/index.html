@@ -57,19 +57,22 @@
 
         <!-- ショップ・拠点エリア -->
         <div class="side-section" id="side-section">
-            <div class="shop-title">酒場・仲間雇用</div>
+            <div class="shop-title" id="title-nation" style="display:none;">🏘️ 建国</div>
+            <div id="nation-list" style="display:none;"></div>
+
+            <div class="shop-title" id="title-tavern">酒場・仲間雇用</div>
             <div id="tavern-list"></div>
 
-            <div class="shop-title">討伐</div>
+            <div class="shop-title" id="title-story">討伐</div>
             <div id="story-list"></div>
 
-            <div class="shop-title">拠点の拡張</div>
+            <div class="shop-title" id="title-facility">拠点の拡張</div>
             <div id="facility-list"></div>
 
             <div class="shop-title">資材売却</div>
             <div id="sell-list"></div>
 
-            <div class="shop-title">武具</div>
+            <div class="shop-title" id="title-gear">武具</div>
             <div id="gear-list" style="display: contents;"></div>
         </div>
     </div>
@@ -86,6 +89,16 @@
             <p>王国に平和が戻りました。<br><br><strong>Day <span id="clear-day">0</span></strong> でクリア！<br><span id="clear-best"></span></p>
             <button onclick="closeClearModal()">続けて遊ぶ</button>
             <button onclick="closeClearModal(); resetGame()" style="margin-top: 8px; background: #555;">最初からやり直す</button>
+        </div>
+    </div>
+
+    <!-- 建国モード導入 -->
+    <div id="nation-modal" class="modal-overlay hidden">
+        <div class="modal-box clear-box">
+            <h2>🏘️ 建国のはじまり</h2>
+            <p>魔王は倒れ、世界に平和が戻った。だが王は気づいてしまった。次の脅威は、魔王を倒した勇者そのものだと。<br><br>王都を追われた勇者は、辺境の荒れ地にたどり着く。持ち出せたのは、ついてきた仲間だけ。拠点の建物は、置いていくしかなかった。<br><br>――ならばここに、国を建てよう。王の支援はない。伐採場と採石場から、自分の手で切り開こう。盤面の素材は施設を建てると増えていきます。</p>
+            <p id="nation-modal-mode"></p>
+            <button onclick="closeNationModal()">国づくりを始める</button>
         </div>
     </div>
 
@@ -122,6 +135,10 @@
                 <section>
                     <h3>5. 討伐とクリア</h3>
                     <p>外征中、ときどき魔物と戦います。勝敗はパーティ全員の戦力（勇者の人数＋武具）で決まります。梅・竹・松の魔物を決まった数だけ倒すと「魔王」に挑めます。魔王を倒せばクリアです！</p>
+                </section>
+                <section>
+                    <h3>6. 建国（クリア後）</h3>
+                    <p>魔王を倒すと「第3のエンドレスモード」が解放されます。建国を始める際は2つのモードから選べます。<b>ハード</b>は餞別としてゴールドと資材をそのまま持ち出せますが、王に居場所が知られているため敵が早くやって来ます。<b>ノーマル</b>はゴールドと資材がリセットされますが、王は居場所を知りません。どちらのモードでも勇者・施設・盤面はリセットされます。建国の進行は施設を建てることで進みます。王の支援はないため、木材や石材も最初は盤面に出ません。まずコストなしで建てられる伐採場と採石場から始めましょう。伐採場を建てると木材が、採石場を建てると石材が、井戸を建てると水が、農園を建てると農作物が盤面に出るようになります。井戸と農園が揃うと「保温」の段階へ進み、家が建てられるようになります（家が増えると集落が村、町へと育ちます）。布は盤面には出ず、保温の段階で建てられる織物小屋で農作物を加工して得ます。</p>
                 </section>
             </div>
             <button onclick="closeGuideModal()">閉じる</button>

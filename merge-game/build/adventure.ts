@@ -1,4 +1,4 @@
-import { inventory, heroes, CONFIG, allResting, setAllResting, nextTurn, addGold } from './data';
+import { inventory, heroes, CONFIG, allResting, setAllResting, nextTurn, addGold, nation, NATION_CONFIG, MATERIALS } from './data';
 import { ADVENTURE_EVENTS } from './events';
 import { updateView } from './ui';
 import { renderShop } from './renderShop';
@@ -10,8 +10,27 @@ export function startExpedition(h: any): void {
     h.idle = 0;
 }
 
+// 建国モードでは勇者を雇わない。その代わり、村人が動いて収穫していく
+const VILLAGER_WORK: { built: string; mat: string; text: string }[] = [
+    { built: 'lumber', mat: 'wood', text: '村人が伐採場で木材を切り出した' },
+    { built: 'quarry', mat: 'stone', text: '村人が採石場で石材を切り出した' },
+    { built: 'well', mat: 'water', text: '村人が井戸から水を汲んできた' },
+    { built: 'farm', mat: 'crop', text: '村人が農園で農作物を収穫した' },
+];
+
+export function villagerLoop(): void {
+    const jobs = VILLAGER_WORK.filter(j => nation.built[j.built]);
+    if (jobs.length === 0) return;
+    if (Math.random() >= NATION_CONFIG.villagerChance) return;
+    const job = jobs[Math.floor(Math.random() * jobs.length)];
+    const gain = NATION_CONFIG.villagerYieldMin + Math.floor(Math.random() * (NATION_CONFIG.villagerYieldMax - NATION_CONFIG.villagerYieldMin + 1));
+    inventory[job.mat as keyof typeof inventory] = (inventory[job.mat as keyof typeof inventory] || 0) + gain;
+    addLog(`🧑‍🌾 ${job.text}（${MATERIALS[job.mat as keyof typeof MATERIALS].name}+${gain}）`);
+}
+
 export function adventureLoop(): void {
     nextTurn();
+    if (nation.active) { villagerLoop(); return; }
     if (heroes.length === 0) return;
 
     for (const x of heroes) {

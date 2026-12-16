@@ -1,12 +1,25 @@
 import {
     CONFIG, FACILITIES, MATERIALS, HERO_TYPES, GEAR, ENEMIES, BOSS, DIR_JP,
     gearOpen, facAvailable, unlockedMaterials, sideMats,
-    inventory, gold, heroes, story, autoVanish, maxTile,
+    inventory, gold, heroes, story, autoVanish, maxTile, SIZE,
+    nation, NATION_CONFIG, NATION_FACILITIES, SETTLEMENT_TIERS, settlementName, population, leaderTitle,
 } from './data';
+import type { MaterialKey } from './types';
 import { huntDone, winRate } from './story';
 import { partyPower, gearTarget, buybackOf } from './party';
 
 export function renderShop(): void {
+    // 建国モード中はサイドパネルのGUIを切り替える
+    const setDisplay = (id: string, value: string): void => { const el = document.getElementById(id); if (el) el.style.display = value; };
+    for (const id of ['title-tavern', 'title-story', 'title-facility', 'title-gear', 'tavern-list', 'story-list', 'facility-list']) {
+        setDisplay(id, nation.active ? 'none' : '');
+    }
+    setDisplay('gear-list', nation.active ? 'none' : 'contents');
+    setDisplay('title-nation', nation.active ? '' : 'none');
+    setDisplay('nation-list', nation.active ? '' : 'none');
+    const nationList = document.getElementById('nation-list');
+    if (nationList && nation.active) nationList.innerHTML = renderNationSection();
+
     renderStory();
     const full = heroes.length >= CONFIG.partyMax;
     const SHOW_ALL_LOCKED = false;
@@ -105,10 +118,23 @@ export function renderShop(): void {
 }
 
 export function renderDirectionCustomizer(): string {
+    if (nation.active) {
+        // 建国モードでは、役所（行政機関）ができると流通の割り当てが使える。候補は盤面に出る素材だけ
+        if (!nation.built.office) return '';
+        const mats: MaterialKey[] = [];
+        if (nation.built.lumber) mats.push('wood');
+        if (nation.built.quarry) mats.push('stone');
+        if (nation.built.well) mats.push('water');
+        if (nation.built.farm) mats.push('crop');
+        return renderSideCustomizer(mats, '🏛️ 流通の割り当て（役所）');
+    }
     const altFacility = FACILITIES.direction_altar;
     if (!altFacility || !altFacility.unlocked) return '';
-    const mats = unlockedMaterials();
-    let html = `<div class="shop-title" style="margin-top: 10px;">🧭 地脈調整</div>`;
+    return renderSideCustomizer(unlockedMaterials(), '🧭 地脈調整');
+}
+
+function renderSideCustomizer(mats: MaterialKey[], title: string): string {
+    let html = `<div class="shop-title" style="margin-top: 10px;">${title}</div>`;
     const dirNames: Record<string, string> = { up: '上辺', down: '下辺', left: '左辺', right: '右辺' };
 
     for (const dir of ['up', 'down', 'left', 'right'] as const) {
@@ -125,17 +151,97 @@ export function renderDirectionCustomizer(): string {
     return html;
 }
 
-/** 大冒険モード（魔王討伐後に出現）：最大タイルの自動消滅をON/OFFする */
+/** 第3のエンドレスモード（魔王討伐後に出現）：建国への入口と、最大タイルの自動消滅ON/OFF */
 export function renderEndlessMode(): string {
     if (!story.cleared) return '';
+    if (nation.active) return '';
     const best = maxTile > 0 ? String(maxTile) : 'まだなし';
-    return `<div class="shop-title" style="margin-top: 10px;">🌌 大冒険モード</div>
+    return `<div class="shop-title" style="margin-top: 10px;">🌌 第3のエンドレスモード</div>
         <div class="shop-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
             <div style="font-weight: bold;">タイルの自動消滅: <span style="color: ${autoVanish ? '#ffd700' : '#4dd0e1'};">${autoVanish ? 'ON' : 'OFF'}</span></div>
             <small>${autoVanish ? '漢数字タイルが上限まで育つと、完走ボーナスをもらって消えます。' : '数字タイルが漢数字に昇格せず、16、32、64…と数字のまま育ち続けます。'}</small>
             <small>これまでの最大タイル: <b>${best}</b></small>
             <button onclick="toggleAutoVanish()" style="background: ${autoVanish ? '#4CAF50' : '#444'}; font-size: 0.7rem; padding: 3px 8px;">${autoVanish ? 'OFFにする' : 'ONに戻す'}</button>
+        </div>
+        <div class="shop-item">
+            <div><b>🏘️ ハード：餞別を受けて出立</b><br><small>資材・ゴールドそのまま。王に居場所が知られており、敵が早く来る</small></div>
+            <button onclick="enterEndless('hard')">出立する</button>
+        </div>
+        <div class="shop-item">
+            <div><b>🏘️ ノーマル：静かに出立</b><br><small>資材・ゴールドはリセット。王は居場所を知らない</small></div>
+            <button onclick="enterEndless('normal')">出立する</button>
+        </div>
+        <div style="font-size:0.70rem; color:#aaa;">※ どちらのモードでも勇者・施設・盤面はリセットされます。</div>`;
+}
+
+/** 建国モードのセクション（サイドパネル上部の nation-list に描画する） */
+export function renderNationSection(): string {
+    const name = settlementName(nation.houses);
+    const cost = NATION_CONFIG.houseCostWood;
+    const lack = (inventory.wood || 0) < cost;
+    const nextTier = SETTLEMENT_TIERS.find(t => t.houses > nation.houses);
+    const stageName = nation.stage === 1 ? '1. 生存' : '2. 保温';
+    const best = maxTile > 0 ? String(maxTile) : 'まだなし';
+    const costStr = (c: Record<string, number>) => {
+        const entries = Object.entries(c);
+        return entries.length === 0 ? 'コストなし' : entries.map(([k, n]) => `${MATERIALS[k as keyof typeof MATERIALS].name}${n}`).join(' ');
+    };
+
+    let html = `<div class="shop-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+            <div style="font-weight: bold;">現在の段階: <span style="color: #ffd700;">${name}</span>（人口 ${population()}人 / 家 ${nation.houses}軒）</div>
+            <small>長: ${leaderTitle()}</small>
+            <small>発展段階: ${stageName}</small>
+            <small>モード: ${nation.mode === 'hard' ? 'ハード（王に知られている）' : 'ノーマル'}</small>
+            ${nextTier ? `<small>次の「${nextTier.name}」まであと${nextTier.houses - nation.houses}軒</small>` : '<small>最大の段階に到達しています</small>'}
+            ${nation.stage === 1 ? `<small>次の段階まで： 伐採場（${nation.built.lumber ? '済' : '未'}）・採石場（${nation.built.quarry ? '済' : '未'}）・井戸（${nation.built.well ? '済' : '未'}）・農園（${nation.built.farm ? '済' : '未'}）</small>
+            <small>施設を建てると、その施設に応じた素材が盤面に出るようになります（伐採場で木材、採石場で石材、井戸で水、農園で農作物）。</small>` : `<small>布は織物小屋で農作物を加工して得ます。</small>`}
         </div>`;
+
+    // 建国施設リスト（拠点施設と同じ作法）
+    for (const [id, f] of Object.entries(NATION_FACILITIES)) {
+        if (f.stage > nation.stage) continue;
+        if (nation.built[id]) {
+            html += `<div class="shop-item owned">✅ ${f.name}（建設済み）</div>`;
+        } else {
+            const fLack = Object.entries(f.cost).find(([mk, reqNum]) => (inventory[mk as keyof typeof inventory] || 0) < (reqNum as number));
+            html += `<div class="shop-item facility-item" ${fLack ? 'style="opacity: 0.6;"' : ''}>
+                <div><b>${f.name}の建築</b><br><small>${f.desc}<br>${costStr(f.cost)}</small></div>
+                <button onclick="buildNationFacility('${id}')" ${fLack ? 'disabled' : ''}>${fLack ? '資材不足' : '建築'}</button>
+            </div>`;
+        }
+    }
+    if (nation.stage === 1) {
+        html += `<div class="shop-item locked"><div><b>🔒 ？？？</b><br><small>保温の段階で新たな施設が解放される</small></div><button disabled>未解放</button></div>`;
+    }
+
+    // 織物小屋の加工アクション
+    if (nation.built.loom) {
+        const wCost = NATION_CONFIG.weaveCostCrop;
+        const wGain = NATION_CONFIG.weaveGainCloth;
+        const wLack = (inventory.crop || 0) < wCost;
+        html += `<div class="shop-item" ${wLack ? 'style="opacity: 0.6;"' : ''}>
+            <div><b>布を織る</b><br><small>農作物×${wCost} → 布×${wGain}</small></div>
+            <span><button onclick="weaveCloth()" ${wLack ? 'disabled' : ''}>${wLack ? '資材不足' : '織る'}</button> <button onclick="weaveClothMax()" ${wLack ? 'disabled' : ''}>まとめて</button></span>
+        </div>`;
+    }
+
+    // 家（保温の段階から）
+    if (nation.stage >= 2) {
+        html += `<div class="shop-item facility-item" ${lack ? 'style="opacity: 0.6;"' : ''}>
+            <div><b>家を建てる</b><br><small>木材${cost}</small></div>
+            <button onclick="buildHouse()" ${lack ? 'disabled' : ''}>${lack ? '資材不足' : '建築'}</button>
+        </div>`;
+    } else {
+        html += `<div class="shop-item locked"><div><b>🔒 家を建てる</b><br><small>木材${cost}<br>保温の段階で解放</small></div><button disabled>未解放</button></div>`;
+    }
+
+    html += `<div class="shop-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+            <div style="font-weight: bold;">タイルの自動消滅: <span style="color: ${autoVanish ? '#ffd700' : '#4dd0e1'};">${autoVanish ? 'ON' : 'OFF'}</span></div>
+            <small>${autoVanish ? '漢数字タイルが上限まで育つと、完走ボーナスをもらって消えます。' : '数字タイルが漢数字に昇格せず、16、32、64…と数字のまま育ち続けます。'}</small>
+            <small>これまでの最大タイル: <b>${best}</b></small>
+            <button onclick="toggleAutoVanish()" style="background: ${autoVanish ? '#4CAF50' : '#444'}; font-size: 0.7rem; padding: 3px 8px;">${autoVanish ? 'OFFにする' : 'ONに戻す'}</button>
+        </div>`;
+    return html;
 }
 
 export function renderStory(): void {

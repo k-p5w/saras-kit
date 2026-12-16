@@ -1,7 +1,7 @@
 import {
     SAVE_KEY, SIZE, FACILITIES, MATERIALS, inventory, heroes, story, newStory, customSideMats,
     isGameOver, gold, setGold, addGold, setTurn, setAllResting, setGameOver, setAutoVanish, setMaxTile,
-    resetBoardTo, syncBoardSize,
+    resetBoardTo, syncBoardSize, nation, newNation, NATION_CONFIG, NATION_FACILITIES, SETTLEMENT_TIERS,
 } from './data';
 import { spawnTile, handleMove } from './puzzle';
 import { updateView, updateDirectionGuides } from './ui';
@@ -9,6 +9,7 @@ import { renderShop } from './renderShop';
 import {
     saveGame, loadGame, addLog, showKingModal,
     openGuideModal, closeGuideModal, switchTab, closeKingModal, toggleSideMat, toggleAutoVanish,
+    showNationModal, closeNationModal,
 } from './system';
 import { bossChallenge, closeClearModal } from './story';
 import { hireHero, craftGear } from './party';
@@ -85,6 +86,7 @@ export function initGame(isReset: boolean = false): void {
     setAutoVanish(true);
     setMaxTile(0);
     Object.assign(story, newStory());
+    Object.assign(nation, newNation());
     Object.assign(customSideMats, { up: null, down: null, left: null, right: null });
     for (const f of Object.values(FACILITIES)) f.unlocked = false;
 
@@ -103,6 +105,120 @@ export function initGame(isReset: boolean = false): void {
 export function resetGame(): void {
     initGame(true);
     addLog('【リセット】盤面とステータスを初期化しました。', 'event');
+}
+
+export function enterEndless(mode: 'hard' | 'normal'): void {
+    if (!story.cleared || nation.active) return;
+    heroes.length = 0;
+    for (const f of Object.values(FACILITIES)) f.unlocked = false;
+    Object.assign(customSideMats, { up: null, down: null, left: null, right: null });
+    // 盤面（パネル）はリセットする：出現タイルは施設と紐づくため持ち越さない
+    resetBoardTo(5);
+    setGameOver(false);
+    setAllResting(false);
+    nation.stage = 1;
+    nation.houses = 0;
+    nation.built = {};
+    nation.manor = 0;
+    nation.mode = mode;
+    if (mode === 'normal') {
+        // ノーマル：静かな出立。資材とゴールドは置いていく
+        for (const k in inventory) inventory[k as keyof typeof inventory] = 0;
+        setGold(100);
+    }
+    // ハード：餞別として資材・ゴールドをそのまま持ち出す（王に居場所が知られている）
+    // 初期タイルは、建国モードの出現リスト（全方向空）が有効になる前に置く。有効後は出現ガードで置けなくなるため
+    spawnTile('up');
+    spawnTile('left');
+    nation.active = true;
+    if (mode === 'hard') {
+        addLog('🏘️ 【建国】餞別を受け、王都を出立した。王はこの地を知っている――', 'goddess');
+    } else {
+        addLog('🏘️ 【建国】静かに王都を発ち、辺境の地で国づくりを始めた。', 'goddess');
+    }
+    if (!nation.introSeen) {
+        nation.introSeen = true;
+        const modeLine = document.getElementById('nation-modal-mode');
+        if (modeLine) modeLine.textContent = mode === 'hard'
+            ? '餞別として渡された資材が手元にある。だが、この地のことは王の耳にも届いている。'
+            : '手元には何もない。だが、この地のことは王も知らない。';
+        showNationModal();
+    }
+    updateDirectionGuides();
+    renderShop();
+    updateView();
+    saveGame();
+}
+
+export function buildNationFacility(id: string): void {
+    if (!nation.active) return;
+    const fac = NATION_FACILITIES[id];
+    if (!fac || nation.built[id]) return;
+    if (fac.stage > nation.stage) { addLog('まだ解放されていない施設です。'); return; }
+    const lack = Object.entries(fac.cost).find(([k, n]) => (inventory[k as keyof typeof inventory] || 0) < (n as number));
+    if (lack) { addLog(`資材が足りません。${lack[0]}が不足しています。`); return; }
+    for (const [k, n] of Object.entries(fac.cost)) {
+        inventory[k as keyof typeof inventory] = (inventory[k as keyof typeof inventory] || 0) - (n as number);
+    }
+    nation.built[id] = true;
+    addLog(`🏘️ 【建国】${fac.name}が完成した！`);
+    if ((id === 'well' || id === 'farm') && nation.built.well && nation.built.farm && nation.stage === 1) {
+        nation.stage = 2;
+        addLog('🧣 水と農作物が確保できた。保温の段階へ進んだ（盤面の素材が変化・家が建てられる）', 'goddess');
+    }
+    if (syncBoardSize()) addLog(`🗺️ 出るパネルが増えて、盤面が${SIZE}×${SIZE}に広がりました！`, 'event');
+    renderShop();
+    updateDirectionGuides();
+    updateView();
+    saveGame();
+}
+
+export function weaveCloth(): void {
+    if (!nation.active || !nation.built.loom) return;
+    const cost = NATION_CONFIG.weaveCostCrop;
+    const gain = NATION_CONFIG.weaveGainCloth;
+    if ((inventory.crop || 0) < cost) {
+        addLog(`素材が足りません（${MATERIALS.crop.name}${cost}個）。`, 'danger');
+        return;
+    }
+    inventory.crop = (inventory.crop || 0) - cost;
+    inventory.cloth = (inventory.cloth || 0) + gain;
+    addLog(`🧵 農作物×${cost}を織って、布×${gain}を得た。`, 'reward');
+    renderShop();
+    updateView();
+    saveGame();
+}
+
+export function weaveClothMax(): void {
+    if (!nation.active || !nation.built.loom) return;
+    const cost = NATION_CONFIG.weaveCostCrop;
+    const gain = NATION_CONFIG.weaveGainCloth;
+    const times = Math.floor((inventory.crop || 0) / cost);
+    if (times <= 0) {
+        addLog(`素材が足りません（${MATERIALS.crop.name}${cost}個）。`, 'danger');
+        return;
+    }
+    inventory.crop = (inventory.crop || 0) - times * cost;
+    inventory.cloth = (inventory.cloth || 0) + times * gain;
+    addLog(`🧵 農作物×${times * cost}をまとめて織って、布×${times * gain}を得た。`, 'reward');
+    renderShop();
+    updateView();
+    saveGame();
+}
+
+export function buildHouse(): void {
+    if (!nation.active) return;
+    if (nation.stage < 2) { addLog('家は保温の段階（井戸と農園の完成後）に建てられる。'); return; }
+    const cost = NATION_CONFIG.houseCostWood;
+    if ((inventory.wood || 0) < cost) { addLog('資材が足りません。木材が不足しています。'); return; }
+    inventory.wood = (inventory.wood || 0) - cost;
+    nation.houses++;
+    addLog(`🏠 家を建てた（${nation.houses}軒目）`);
+    const tier = SETTLEMENT_TIERS.find(t => t.houses === nation.houses);
+    if (tier) addLog(`🏘️ 家が${nation.houses}軒に増え、「${tier.name}」と呼べるようになった！`, 'goddess');
+    renderShop();
+    updateView();
+    saveGame();
 }
 
 // ===== イベントリスナー =====
@@ -143,6 +259,12 @@ Object.assign(window as any, {
     craftGear,
     toggleSideMat,
     toggleAutoVanish,
+    enterEndless,
+    buildNationFacility,
+    weaveCloth,
+    weaveClothMax,
+    buildHouse,
+    closeNationModal,
 });
 
 initGame();

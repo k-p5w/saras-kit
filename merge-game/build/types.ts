@@ -1,4 +1,4 @@
-export type MaterialKey = 'wood' | 'stone' | 'copper' | 'iron';
+export type MaterialKey = 'wood' | 'stone' | 'copper' | 'iron' | 'water' | 'crop' | 'cloth';
 export type DirectionKey = 'up' | 'down' | 'left' | 'right';
 
 export interface MaterialConfig {
@@ -57,4 +57,21 @@ export interface StoryState {
     kills: Record<string, number>;
     cleared: boolean;
     clearDay: number | null;
+}
+
+export interface NationState {
+    active: boolean;
+    introSeen: boolean;
+    houses: number;
+    stage: number;
+    built: Record<string, boolean>;
+    mode: 'hard' | 'normal';
+    manor: number;
+}
+
+export interface NationFacilityConfig {
+    name: string;
+    cost: Partial<Record<MaterialKey, number>>;
+    desc: string;
+    stage: number;
 }

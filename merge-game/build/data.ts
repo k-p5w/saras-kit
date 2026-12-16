@@ -1,4 +1,4 @@
-import type { MaterialKey, DirectionKey, FacilityConfig, GearConfig, EnemyConfig, StoryState, MaterialConfig } from './types';
+import type { MaterialKey, DirectionKey, FacilityConfig, GearConfig, EnemyConfig, StoryState, MaterialConfig, NationState, NationFacilityConfig } from './types';
 
 export const CONFIG = {
     completeBonus: 1000,
@@ -32,6 +32,9 @@ export const MATERIALS: Record<MaterialKey, MaterialConfig> = {
     stone: { name: '石材', sell: 3, cardBg: '#708090', cardBd: '#dcdcdc', matBg: '#3b4c5c', matFg: '#e0f7fa', matBd: '#4dd0e1' },
     copper: { name: '銅', sell: 5, start: [2], cardBg: '#d4552b', cardBd: '#ffb199', matBg: '#8a2a14', matFg: '#ffd6c9', matBd: '#ff6b4a' },
     iron: { name: '鉄', sell: 8, start: [2], cardBg: '#3f3d9e', cardBd: '#b9b4ff', matBg: '#1e1b4b', matFg: '#e0deff', matBd: '#8b7cf6' },
+    water: { name: '水', sell: 2, start: [1, 2], cardBg: '#1565c0', cardBd: '#90caf9', matBg: '#0d2f52', matFg: '#d6ecff', matBd: '#42a5f5' },
+    crop: { name: '農作物', sell: 2, start: [1, 2], cardBg: '#7c9420', cardBd: '#dce775', matBg: '#33450f', matFg: '#f4ffd6', matBd: '#c0ca33' },
+    cloth: { name: '布', sell: 5, start: [1], cardBg: '#8e3aa8', cardBd: '#e1bee7', matBg: '#3d1547', matFg: '#f6e3fb', matBd: '#ba68c8' },
 };
 
 export const BASE_SIDES: Record<DirectionKey, MaterialKey[]> = {
@@ -63,10 +66,51 @@ export const BOSS = { name: '魔王', power: 150 };
 
 export const newStory = (): StoryState => ({ kills: { ume: 0, take: 0, matsu: 0 }, cleared: false, clearDay: null });
 
+export function newNation(): NationState { return { active: false, introSeen: false, houses: 0, stage: 1, built: {}, mode: 'normal', manor: 0 }; }
+
+// ===== 建国モード（エンドレス）設定：数値はここで一括調整する =====
+// kingEarlyFactor: ハードモードでは王様軍の第一波までの日数にこの係数を掛ける（Phase 3で使用）
+export const NATION_CONFIG = { houseCostWood: 100, housePopulation: 5, weaveCostCrop: 5, weaveGainCloth: 2, kingPowerPerDay: 10, kingWaveRate: 0.1, kingEarlyFactor: 0.5, villagerChance: 0.5, villagerYieldMin: 2, villagerYieldMax: 5 };
+
+// 建国施設：拠点施設（FACILITIES）と同じ作法で建てる。建てた施設が盤面素材の解放も担う
+export const NATION_FACILITIES: Record<string, NationFacilityConfig> = {
+    lumber: { name: '伐採場', cost: {}, desc: '木材が盤面（上・下）に出るようになる。王の支援はない。自分の手で切り開く。', stage: 1 },
+    quarry: { name: '採石場', cost: {}, desc: '石材が盤面（左・右）に出るようになる。王の支援はない。自分の手で切り開く。', stage: 1 },
+    well: { name: '井戸', cost: { stone: 50 }, desc: '水が盤面に出るようになる。水の確保、生存の要。', stage: 1 },
+    farm: { name: '農園', cost: { wood: 50 }, desc: '農作物が盤面に出るようになる。生存の要。', stage: 1 },
+    loom: { name: '織物小屋', cost: { wood: 80, stone: 40 }, desc: '農作物を布に加工できる。', stage: 2 },
+    office: { name: '役所', cost: { wood: 100, stone: 100 }, desc: '行政機関。どの方角から何を運び込むか、流通の割り当てを決められる。', stage: 2 },
+};
+
+// 長の肩書き：集落の段階だけで決まる（村になれば村長、町になれば町長）
+export function leaderTitle(): string {
+    const rank = SETTLEMENT_TIERS.findIndex(t => t.name === settlementName(nation.houses));
+    if (rank >= 2) return '町長';
+    if (rank >= 1) return '村長';
+    return '開拓者';
+}
+
+export const SETTLEMENT_TIERS: { houses: number; name: string }[] = [
+    { houses: 0, name: '集落' },
+    { houses: 10, name: '村' },
+    { houses: 25, name: '町' },
+    { houses: 50, name: '都市' },
+    { houses: 100, name: '城塞都市' },
+];
+
+export function settlementName(houses: number): string {
+    let name = SETTLEMENT_TIERS[0].name;
+    for (const t of SETTLEMENT_TIERS) if (houses >= t.houses) name = t.name;
+    return name;
+}
+
+export function population(): number { return nation.houses * NATION_CONFIG.housePopulation; }
+
 // ===== ゲーム状態 =====
 // 他のファイルからは代入できない（import は読み取り専用）ので、
 // 数値・真偽値・board の差し替えは下のセッター関数を使うこと。
 export const story: StoryState = newStory();
+export const nation: NationState = newNation();
 export const inventory: Partial<Record<MaterialKey, number>> = {};
 export const heroes: any[] = [];
 export const customSideMats: Record<DirectionKey, MaterialKey[] | null> = {
@@ -109,7 +153,19 @@ export function resetBoardTo(n: number): void {
     setBoard(Array(n * n).fill(null));
 }
 
+// 盤面に出るパネルの種類数（建国モード）。施設が素材を解放するたびに増える
+export function nationPanelTypes(): number {
+    const s = new Set<string>();
+    if (nation.built.lumber) s.add('wood');
+    if (nation.built.quarry) s.add('stone');
+    if (nation.built.well) s.add('water');
+    if (nation.built.farm) s.add('crop');
+    return s.size;
+}
+
 export function targetBoardSize(): number {
+    // 建国モードの盤面は、出るパネルが増えたタイミングで広がる（基本2種=5×5、3種=6×6、4種=7×7、上限8×8）
+    if (nation.active) return Math.min(8, 5 + Math.max(0, nationPanelTypes() - 2));
     let n = 5;
     for (const f of Object.values(FACILITIES)) if (f.unlocked && f.boardSize) n = Math.max(n, f.boardSize);
     return n;
@@ -131,6 +187,29 @@ export function syncBoardSize(): boolean {
 }
 
 export function sideMats(dir: DirectionKey): MaterialKey[] {
+    if (nation.active) {
+        // 建国モードの盤面は空から始まる。王の支援がないので、木材・石材も含め建てた施設が素材を解放していく
+        const lists: Record<DirectionKey, MaterialKey[]> = {
+            up: [],
+            down: [],
+            left: [],
+            right: [],
+        };
+        if (nation.built.lumber) { lists.up.push('wood'); lists.down.push('wood'); }
+        if (nation.built.quarry) { lists.left.push('stone'); lists.right.push('stone'); }
+        if (nation.built.well) { lists.up.push('water'); lists.down.push('water'); }
+        if (nation.built.farm) { lists.left.push('crop'); lists.right.push('crop'); }
+        if (nation.built.office) {
+            // 役所（行政機関）ができたら、方角ごとの流通の割り当てが効く（解放済み素材だけに限る）
+            const available = [...new Set(Object.values(lists).flat())];
+            const custom = customSideMats[dir];
+            if (custom && custom.length > 0) {
+                const filtered = custom.filter(m => available.includes(m));
+                if (filtered.length > 0) return filtered;
+            }
+        }
+        return [...new Set(lists[dir])];
+    }
     const custom = customSideMats[dir];
     if (FACILITIES.direction_altar.unlocked && custom && custom.length > 0) {
         return custom;
@@ -145,6 +224,19 @@ export function sideMats(dir: DirectionKey): MaterialKey[] {
 /** いま盤面に出ている資材 */
 export function activeMaterials(): MaterialKey[] {
     return [...new Set((['up', 'down', 'left', 'right'] as DirectionKey[]).flatMap(sideMats))];
+}
+
+/** ステータスバーに表示する資材一覧（建国モード中は施設で解放した素材も含む） */
+export function displayMaterials(): MaterialKey[] {
+    if (!nation.active) return ['wood', 'stone', 'copper', 'iron'];
+    const mats: MaterialKey[] = [];
+    if (nation.built.lumber) mats.push('wood');
+    if (nation.built.quarry) mats.push('stone');
+    if (nation.built.well) mats.push('water');
+    if (nation.built.farm) mats.push('crop');
+    if (nation.built.loom) mats.push('cloth');
+    mats.push('copper', 'iron');
+    return mats;
 }
 
 /** 施設で解放済みの資材（地脈調整で外しても消えない） */

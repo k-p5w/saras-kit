@@ -1,4 +1,4 @@
-import { MATERIALS, FACILITIES, sideMats, board, SIZE, inventory, gold, turn, heroes } from './data';
+import { MATERIALS, FACILITIES, sideMats, board, SIZE, inventory, gold, turn, heroes, nation, settlementName, displayMaterials } from './data';
 import { harvestTile } from './puzzle';
 
 export function setTileVars(cell: HTMLElement, type: string): void {
@@ -17,6 +17,11 @@ export function updateDirectionGuides(): void {
         const ms = sideMats(dir).map(k => MATERIALS[k]);
         const el = document.getElementById('guide-' + dir);
         if (!el) continue;
+        if (ms.length === 0) {
+            // 建国モードでその方向の素材が未解放の場合
+            el.textContent = `${arrows[dir]} -`;
+            continue;
+        }
         const last = ms[ms.length - 1];
         el.textContent = `${arrows[dir]} ${ms.map(m => m.name).join('＋')}`;
         el.style.setProperty('--chip-bg', ms.length > 1 ? `linear-gradient(135deg, ${ms.map(m => m.cardBg).join(', ')})` : last.cardBg);
@@ -29,7 +34,7 @@ export const kanjiMap: Record<number, string> = { 1: '一', 2: '二', 4: '四', 
 
 export function updateView(): void {
     const eraNameEl = document.getElementById('era-name');
-    if (eraNameEl) eraNameEl.innerText = '拠点Lv.' + (1 + Object.values(FACILITIES).filter(f => f.unlocked).length);
+    if (eraNameEl) eraNameEl.innerText = nation.active ? `${settlementName(nation.houses)}（家${nation.houses}）` : '拠点Lv.' + (1 + Object.values(FACILITIES).filter(f => f.unlocked).length);
 
     const gridEl = document.getElementById('grid');
     if (!gridEl) return;
@@ -59,7 +64,7 @@ export function updateView(): void {
 
     const invBar = document.getElementById('inv-bar');
     if (invBar) {
-        invBar.innerHTML = Object.keys(MATERIALS)
+        invBar.innerHTML = displayMaterials()
             .map(k => `<div class="status-item">${MATERIALS[k as keyof typeof MATERIALS].name}: <span>${inventory[k as keyof typeof inventory] || 0}</span></div>`).join('');
     }
 

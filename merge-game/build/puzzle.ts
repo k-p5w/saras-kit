@@ -1,9 +1,11 @@
-import { board, SIZE, CONFIG, rollSupply, inventory, MATERIALS, isGameOver, setGameOver, story, autoVanish, maxTile, setMaxTile } from './data';
+import { board, SIZE, CONFIG, rollSupply, sideMats, inventory, MATERIALS, isGameOver, setGameOver, story, autoVanish, maxTile, setMaxTile } from './data';
 import { updateView } from './ui';
 import { saveGame, addLog } from './system';
 import { adventureLoop } from './adventure';
 
 export function spawnTile(dir: any): void {
+    // その方向に供給素材が1つもない場合（建国モードで施設未建設など）は出現させない。通常モードでは発生しない
+    if (sideMats(dir).length === 0) return;
     const emptyIndexes = board.map((v, i) => v === null ? i : null).filter((v): v is number => v !== null);
     if (emptyIndexes.length === 0) {
         checkGameOver();

@@ -1,5 +1,5 @@
 import {
-    SAVE_KEY, FACILITIES, customSideMats, board, inventory, gold, heroes, turn, story, newStory,
+    SAVE_KEY, FACILITIES, customSideMats, board, inventory, gold, heroes, turn, story, newStory, nation, newNation,
     syncBoardSize, sideMats, setBoard, setGold, setTurn, setAllResting, setGameOver,
     autoVanish, setAutoVanish, maxTile, setMaxTile,
 } from './data';
@@ -51,6 +51,7 @@ export function saveGame(): void {
             heroes,
             turn,
             story,
+            nation,
             facilities: Object.fromEntries(Object.entries(FACILITIES).map(([k, f]) => [k, f.unlocked])),
             customSideMats,
             autoVanish,
@@ -85,6 +86,9 @@ export function loadGame(): boolean {
             Object.assign(story.kills, parsed.story.kills || {});
         }
 
+        Object.assign(nation, newNation());
+        if (parsed.nation) Object.assign(nation, parsed.nation);
+
         Object.assign(customSideMats, { up: null, down: null, left: null, right: null }, parsed.customSideMats || {});
         setAutoVanish(parsed.autoVanish ?? true);
         setMaxTile(parsed.maxTile || 0);
@@ -112,6 +116,16 @@ export function closeKingModal(): void {
     document.getElementById('king-modal')?.classList.add('hidden');
     switchTab('shop');
     document.querySelector('#tavern-list button')?.classList.add('hire-highlight');
+}
+
+export function showNationModal(): void {
+    document.getElementById('nation-modal')?.classList.remove('hidden');
+}
+
+export function closeNationModal(): void {
+    document.getElementById('nation-modal')?.classList.add('hidden');
+    switchTab('shop');
+    document.querySelector('.side-section')?.scrollIntoView({ behavior: 'smooth' });
 }
 
 export function toggleSideMat(dir: DirectionKey, matKey: MaterialKey): void {
